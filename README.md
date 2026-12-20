@@ -16,3 +16,4 @@ This phase implements the static user interface of the **My Study Planner** app
 
 #### App Screenshot:
 ![Phase 1 Screenshot](phase1_screenshot.png)
+![Phase 2 Screenshot](phase_2.png)
