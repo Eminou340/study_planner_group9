@@ -20,21 +20,5 @@ This phase implements the static user interface of the **My Study Planner** app
 ### Phase 2
 ![Phase 2 Screenshot](phase_2.png)
 ### Phase 3
-@'
-
----
-
-### Phase 3
 Added summary cards (`Total hours`, `Completed goals`, `Remaining goals`) 
-![phase 3 Screenshot](phase_3.png)
----
-
-
-
-
----
-
-### Phase 3
-Added summary cards (`Total hours`, `Completed goals`, `Remaining goals`) 
-
 ![Phase 3 Screenshot](phase_3.png)
