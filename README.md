@@ -15,12 +15,26 @@
 This phase implements the static user interface of the **My Study Planner** app 
 
 #### App Screenshot:
+### Phase 1
 ![Phase 1 Screenshot](phase1_screenshot.png)
+### Phase 2
 ![Phase 2 Screenshot](phase_2.png)
-![phase 3 Screenshot](phase_3.png)
+### Phase 3
+@'
+
 ---
 
 ### Phase 3
-Added summary cards (`Total hours`, `Completed goals`, `Remaining goals`) using a reusable `StatCard` widget, `fold()`/`where()` getters, `Row` + `Expanded`, and an empty-state message.
+Added summary cards (`Total hours`, `Completed goals`, `Remaining goals`) 
+![phase 3 Screenshot](phase_3.png)
+---
+
+
+
+
+---
+
+### Phase 3
+Added summary cards (`Total hours`, `Completed goals`, `Remaining goals`) 
 
 ![Phase 3 Screenshot](phase_3.png)
