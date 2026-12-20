@@ -1,12 +1,13 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
-// Group 9 - Phase 3
+// Group 9 - Phase 4
 // 26502/2024, 26398/2024, 27133/2024
 
 void main() {
   runApp(const StudyPlannerApp());
 }
 
+// STATIC: Root application theme and entry screen
 class StudyPlannerApp extends StatelessWidget {
   const StudyPlannerApp({super.key});
 
@@ -24,21 +25,7 @@ class StudyPlannerApp extends StatelessWidget {
   }
 }
 
-class StudyGoal {
-  StudyGoal({
-    required this.title,
-    required this.course,
-    required this.hours,
-    this.done = false,
-  });
-
-  final String title;
-  final String course;
-  final int hours;
-  bool done;
-}
-
-// Reusable card for the top statistics row
+// STATIC: Reusable summary card for Phase 3 statistics row
 class StatCard extends StatelessWidget {
   const StatCard({
     super.key,
@@ -78,6 +65,7 @@ class StatCard extends StatelessWidget {
   }
 }
 
+// LOGIC: Main screen state, getters, and navigation handlers
 class PlannerScreen extends StatefulWidget {
   const PlannerScreen({super.key});
 
@@ -86,99 +74,42 @@ class PlannerScreen extends StatefulWidget {
 }
 
 class _PlannerScreenState extends State<PlannerScreen> {
-  final List<StudyGoal> _goals = [
-    StudyGoal(title: 'Mobile App Development', course: 'CS301', hours: 4),
-    StudyGoal(title: 'Database Systems', course: 'CS304', hours: 3, done: true),
-    StudyGoal(title: 'Software Engineering', course: 'CS309', hours: 2),
+  final List<Map<String, dynamic>> _goals = [
+    {'subject': 'Mobile App Development', 'hours': 4, 'done': false},
+    {'subject': 'Database Systems', 'hours': 3, 'done': true},
+    {'subject': 'Software Engineering', 'hours': 2, 'done': false},
   ];
 
-  // Logic getters required for Phase 3
-  int get totalHours => _goals.fold(0, (sum, goal) => sum + goal.hours);
+  int get totalHours =>
+      _goals.fold(0, (sum, goal) => sum + (goal['hours'] as int));
 
-  int get completedCount => _goals.where((goal) => goal.done).length;
+  int get completedCount =>
+      _goals.where((goal) => goal['done'] == true).length;
 
-  int get remainingCount => _goals.where((goal) => !goal.done).length;
+  int get remainingCount =>
+      _goals.where((goal) => goal['done'] != true).length;
 
-  void _openAddGoalSheet() {
-    final titleCtrl = TextEditingController();
-    final courseCtrl = TextEditingController();
-    final hoursCtrl = TextEditingController(text: '2');
-
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (ctx) {
-        final bottomInset = MediaQuery.of(ctx).viewInsets.bottom;
-        return Padding(
-          padding: EdgeInsets.fromLTRB(16, 18, 16, bottomInset + 18),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Text(
-                'Add Study Goal',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: titleCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Goal title',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: courseCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Course',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: hoursCtrl,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Hours',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 14),
-              FilledButton(
-                onPressed: () {
-                  final title = titleCtrl.text.trim();
-                  if (title.isEmpty) return;
-
-                  final course = courseCtrl.text.trim().isEmpty
-                      ? 'General'
-                      : courseCtrl.text.trim();
-                  final parsedHours = int.tryParse(hoursCtrl.text.trim()) ?? 1;
-                  final hours = parsedHours < 1 ? 1 : parsedHours;
-
-                  setState(() {
-                    _goals.insert(
-                      0,
-                      StudyGoal(title: title, course: course, hours: hours),
-                    );
-                  });
-                  Navigator.pop(ctx);
-                },
-                child: const Text('Save'),
-              ),
-            ],
-          ),
-        );
-      },
+  // CONNECTION: Opens AddGoalScreen and awaits returned goal map
+  Future<void> _openAddGoalScreen() async {
+    final result = await Navigator.push<Map<String, dynamic>>(
+      context,
+      MaterialPageRoute(builder: (_) => const AddGoalScreen()),
     );
+
+    if (result == null || !mounted) return;
+
+    setState(() {
+      _goals.insert(0, result);
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('My Study Planner - Phase 3')),
+      appBar: AppBar(title: const Text('My Study Planner - Phase 4')),
       body: Column(
         children: [
+          // STATIC: Phase 3 statistics row
           Padding(
             padding: const EdgeInsets.all(12),
             child: Row(
@@ -224,8 +155,9 @@ class _PlannerScreenState extends State<PlannerScreen> {
                     itemCount: _goals.length,
                     itemBuilder: (context, index) {
                       final goal = _goals[index];
+                      final isDone = goal['done'] == true;
                       return Dismissible(
-                        key: ObjectKey(goal),
+                        key: ValueKey('${goal['subject']}_$index'),
                         direction: DismissDirection.endToStart,
                         onDismissed: (_) {
                           setState(() => _goals.removeAt(index));
@@ -242,19 +174,19 @@ class _PlannerScreenState extends State<PlannerScreen> {
                             vertical: 5,
                           ),
                           child: CheckboxListTile(
-                            value: goal.done,
+                            value: isDone,
                             onChanged: (val) {
-                              setState(() => goal.done = val ?? false);
+                              setState(() => goal['done'] = val ?? false);
                             },
                             title: Text(
-                              goal.title,
+                              goal['subject'] as String,
                               style: TextStyle(
-                                decoration: goal.done
+                                decoration: isDone
                                     ? TextDecoration.lineThrough
                                     : null,
                               ),
                             ),
-                            subtitle: Text('${goal.course} • ${goal.hours} hours'),
+                            subtitle: Text('${goal['hours']} hours'),
                           ),
                         ),
                       );
@@ -263,9 +195,98 @@ class _PlannerScreenState extends State<PlannerScreen> {
           ),
         ],
       ),
+      // CONNECTION: Triggers navigation to AddGoalScreen
       floatingActionButton: FloatingActionButton(
-        onPressed: _openAddGoalSheet,
+        onPressed: _openAddGoalScreen,
         child: const Icon(Icons.add),
+      ),
+    );
+  }
+}
+
+// LOGIC & STATIC: Second screen for adding a goal with validation
+class AddGoalScreen extends StatefulWidget {
+  const AddGoalScreen({super.key});
+
+  @override
+  State<AddGoalScreen> createState() => _AddGoalScreenState();
+}
+
+class _AddGoalScreenState extends State<AddGoalScreen> {
+  final TextEditingController _subjectController = TextEditingController();
+  final TextEditingController _hoursController = TextEditingController();
+  String? _errorMessage;
+
+  @override
+  void dispose() {
+    _subjectController.dispose();
+    _hoursController.dispose();
+    super.dispose();
+  }
+
+  void _saveGoal() {
+    final subject = _subjectController.text.trim();
+    final hoursText = _hoursController.text.trim();
+    final hours = int.tryParse(hoursText);
+
+    if (subject.isEmpty) {
+      setState(() => _errorMessage = 'Please enter a subject name.');
+      return;
+    }
+    if (hours == null || hours <= 0) {
+      setState(() => _errorMessage = 'Hours must be a number greater than 0.');
+      return;
+    }
+
+    Navigator.pop<Map<String, dynamic>>(
+      context,
+      {
+        'subject': subject,
+        'hours': hours,
+        'done': false,
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Add Study Goal')),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              controller: _subjectController,
+              decoration: const InputDecoration(
+                labelText: 'Subject',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _hoursController,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: 'Hours',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            if (_errorMessage != null) ...[
+              const SizedBox(height: 10),
+              Text(
+                _errorMessage!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ],
+            const SizedBox(height: 18),
+            FilledButton(
+              onPressed: _saveGoal,
+              child: const Text('Save Goal'),
+            ),
+          ],
+        ),
       ),
     );
   }
