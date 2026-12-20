@@ -1,14 +1,14 @@
 ﻿import 'package:flutter/material.dart';
 
-// Group 9 - Phase 2
-// My Study Planner
+// Group 9 - Phase 3
+// 26502/2024, 26398/2024, 27133/2024
 
 void main() {
-  runApp(const MyApp());
+  runApp(const StudyPlannerApp());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class StudyPlannerApp extends StatelessWidget {
+  const StudyPlannerApp({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -19,121 +19,155 @@ class MyApp extends StatelessWidget {
         colorSchemeSeed: Colors.indigo,
         useMaterial3: true,
       ),
-      home: const HomePage(),
+      home: const PlannerScreen(),
     );
   }
 }
 
-// One task in the list
-class Task {
-  String title;
-  String course;
-  String due;
-  bool isDone;
+class StudyGoal {
+  StudyGoal({
+    required this.title,
+    required this.course,
+    required this.hours,
+    this.done = false,
+  });
 
-  Task(this.title, this.course, this.due, {this.isDone = false});
+  final String title;
+  final String course;
+  final int hours;
+  bool done;
 }
 
-class HomePage extends StatefulWidget {
-  const HomePage({super.key});
+// Reusable card for the top statistics row
+class StatCard extends StatelessWidget {
+  const StatCard({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.icon,
+  });
+
+  final String label;
+  final String value;
+  final IconData icon;
 
   @override
-  State<HomePage> createState() => _HomePageState();
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 20),
+            const SizedBox(height: 6),
+            Text(
+              value,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 12),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
-class _HomePageState extends State<HomePage> {
-  // some starting tasks
-  List<Task> tasks = [
-    Task('Finish Flutter UI notes', 'Mobile Dev', 'Today'),
-    Task('Solve 3 graph tasks', 'DSA', 'Tomorrow', isDone: true),
-    Task('Review group slides', 'Group 9', 'This week'),
+class PlannerScreen extends StatefulWidget {
+  const PlannerScreen({super.key});
+
+  @override
+  State<PlannerScreen> createState() => _PlannerScreenState();
+}
+
+class _PlannerScreenState extends State<PlannerScreen> {
+  final List<StudyGoal> _goals = [
+    StudyGoal(title: 'Mobile App Development', course: 'CS301', hours: 4),
+    StudyGoal(title: 'Database Systems', course: 'CS304', hours: 3, done: true),
+    StudyGoal(title: 'Software Engineering', course: 'CS309', hours: 2),
   ];
 
-  final List<String> dueOptions = ['Today', 'Tomorrow', 'This week'];
+  // Logic getters required for Phase 3
+  int get totalHours => _goals.fold(0, (sum, goal) => sum + goal.hours);
 
-  // opens the form to add a new task
-  void openAddForm() {
-    final titleController = TextEditingController();
-    final courseController = TextEditingController();
-    String due = 'Today';
+  int get completedCount => _goals.where((goal) => goal.done).length;
 
-    showModalBottomSheet(
+  int get remainingCount => _goals.where((goal) => !goal.done).length;
+
+  void _openAddGoalSheet() {
+    final titleCtrl = TextEditingController();
+    final courseCtrl = TextEditingController();
+    final hoursCtrl = TextEditingController(text: '2');
+
+    showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      builder: (context) {
-        // StatefulBuilder so the dropdown can change inside the sheet
-        return StatefulBuilder(
-          builder: (context, setSheetState) {
-            return Padding(
-              padding: EdgeInsets.only(
-                left: 16,
-                right: 16,
-                top: 18,
-                bottom: MediaQuery.of(context).viewInsets.bottom + 18,
+      builder: (ctx) {
+        final bottomInset = MediaQuery.of(ctx).viewInsets.bottom;
+        return Padding(
+          padding: EdgeInsets.fromLTRB(16, 18, 16, bottomInset + 18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'Add Study Goal',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text(
-                    'New Task',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: titleController,
-                    decoration: const InputDecoration(
-                      labelText: 'Title',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: courseController,
-                    decoration: const InputDecoration(
-                      labelText: 'Course',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  DropdownButtonFormField<String>(
-                    value: due,
-                    decoration: const InputDecoration(
-                      labelText: 'Due',
-                      border: OutlineInputBorder(),
-                    ),
-                    items: dueOptions.map((option) {
-                      return DropdownMenuItem(value: option, child: Text(option));
-                    }).toList(),
-                    onChanged: (value) {
-                      setSheetState(() {
-                        due = value!;
-                      });
-                    },
-                  ),
-                  const SizedBox(height: 14),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      onPressed: () {
-                        String title = titleController.text.trim();
-                        String course = courseController.text.trim();
-
-                        // don't add an empty task
-                        if (title.isEmpty) return;
-                        if (course.isEmpty) course = 'General';
-
-                        setState(() {
-                          tasks.insert(0, Task(title, course, due));
-                        });
-                        Navigator.pop(context);
-                      },
-                      child: const Text('Add'),
-                    ),
-                  ),
-                ],
+              const SizedBox(height: 12),
+              TextField(
+                controller: titleCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Goal title',
+                  border: OutlineInputBorder(),
+                ),
               ),
-            );
-          },
+              const SizedBox(height: 10),
+              TextField(
+                controller: courseCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Course',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: hoursCtrl,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Hours',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 14),
+              FilledButton(
+                onPressed: () {
+                  final title = titleCtrl.text.trim();
+                  if (title.isEmpty) return;
+
+                  final course = courseCtrl.text.trim().isEmpty
+                      ? 'General'
+                      : courseCtrl.text.trim();
+                  final parsedHours = int.tryParse(hoursCtrl.text.trim()) ?? 1;
+                  final hours = parsedHours < 1 ? 1 : parsedHours;
+
+                  setState(() {
+                    _goals.insert(
+                      0,
+                      StudyGoal(title: title, course: course, hours: hours),
+                    );
+                  });
+                  Navigator.pop(ctx);
+                },
+                child: const Text('Save'),
+              ),
+            ],
+          ),
         );
       },
     );
@@ -141,76 +175,86 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    int doneCount = tasks.where((t) => t.isDone).length;
-    double progress = tasks.isEmpty ? 0 : doneCount / tasks.length;
-
     return Scaffold(
-      appBar: AppBar(title: const Text('My Study Planner - Phase 2')),
+      appBar: AppBar(title: const Text('My Study Planner - Phase 3')),
       body: Column(
         children: [
-          // progress card
           Padding(
-            padding: const EdgeInsets.all(16),
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Progress: $doneCount / ${tasks.length}'),
-                    const SizedBox(height: 8),
-                    LinearProgressIndicator(value: progress),
-                  ],
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: StatCard(
+                    label: 'Total hours',
+                    value: '$totalHours',
+                    icon: Icons.schedule,
+                  ),
                 ),
-              ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: StatCard(
+                    label: 'Completed goals',
+                    value: '$completedCount',
+                    icon: Icons.check_circle_outline,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: StatCard(
+                    label: 'Remaining goals',
+                    value: '$remainingCount',
+                    icon: Icons.pending_actions,
+                  ),
+                ),
+              ],
             ),
           ),
-
-          // task list
           Expanded(
-            child: tasks.isEmpty
-                ? const Center(child: Text('No tasks yet'))
+            child: _goals.isEmpty
+                ? const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Text(
+                        'No study goals yet. Tap + to add your first goal.',
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  )
                 : ListView.builder(
-                    itemCount: tasks.length,
+                    itemCount: _goals.length,
                     itemBuilder: (context, index) {
-                      Task task = tasks[index];
-
-                      // swipe left to delete
+                      final goal = _goals[index];
                       return Dismissible(
-                        key: ObjectKey(task),
+                        key: ObjectKey(goal),
                         direction: DismissDirection.endToStart,
-                        onDismissed: (direction) {
-                          setState(() {
-                            tasks.removeAt(index);
-                          });
+                        onDismissed: (_) {
+                          setState(() => _goals.removeAt(index));
                         },
                         background: Container(
-                          color: Colors.red,
+                          color: Colors.red.shade400,
                           alignment: Alignment.centerRight,
                           padding: const EdgeInsets.only(right: 18),
                           child: const Icon(Icons.delete, color: Colors.white),
                         ),
                         child: Card(
                           margin: const EdgeInsets.symmetric(
-                            horizontal: 16,
+                            horizontal: 12,
                             vertical: 5,
                           ),
                           child: CheckboxListTile(
-                            value: task.isDone,
-                            onChanged: (value) {
-                              setState(() {
-                                task.isDone = value!;
-                              });
+                            value: goal.done,
+                            onChanged: (val) {
+                              setState(() => goal.done = val ?? false);
                             },
                             title: Text(
-                              task.title,
+                              goal.title,
                               style: TextStyle(
-                                decoration: task.isDone
+                                decoration: goal.done
                                     ? TextDecoration.lineThrough
-                                    : TextDecoration.none,
+                                    : null,
                               ),
                             ),
-                            subtitle: Text('${task.course} - ${task.due}'),
+                            subtitle: Text('${goal.course} • ${goal.hours} hours'),
                           ),
                         ),
                       );
@@ -220,7 +264,7 @@ class _HomePageState extends State<HomePage> {
         ],
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: openAddForm,
+        onPressed: _openAddGoalSheet,
         child: const Icon(Icons.add),
       ),
     );
