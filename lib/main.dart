@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'database_helper.dart';
 
-// Group 9 - Phase 4
+// Group 9 - Phase 5
 // 26502/2024, 26398/2024, 27133/2024
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await DatabaseHelper.instance.initDatabase();
   runApp(const StudyPlannerApp());
 }
 
@@ -65,7 +68,7 @@ class StatCard extends StatelessWidget {
   }
 }
 
-// LOGIC: Main screen state, getters, and navigation handlers
+// LOGIC: Main screen state, getters, DB persistence, and navigation
 class PlannerScreen extends StatefulWidget {
   const PlannerScreen({super.key});
 
@@ -74,11 +77,8 @@ class PlannerScreen extends StatefulWidget {
 }
 
 class _PlannerScreenState extends State<PlannerScreen> {
-  final List<Map<String, dynamic>> _goals = [
-    {'subject': 'Mobile App Development', 'hours': 4, 'done': false},
-    {'subject': 'Database Systems', 'hours': 3, 'done': true},
-    {'subject': 'Software Engineering', 'hours': 2, 'done': false},
-  ];
+  final List<Map<String, dynamic>> _goals = [];
+  bool _isLoading = true;
 
   int get totalHours =>
       _goals.fold(0, (sum, goal) => sum + (goal['hours'] as int));
@@ -89,7 +89,24 @@ class _PlannerScreenState extends State<PlannerScreen> {
   int get remainingCount =>
       _goals.where((goal) => goal['done'] != true).length;
 
-  // CONNECTION: Opens AddGoalScreen and awaits returned goal map
+  @override
+  void initState() {
+    super.initState();
+    _loadGoals();
+  }
+
+  Future<void> _loadGoals() async {
+    final savedGoals = await DatabaseHelper.instance.getGoals();
+    if (!mounted) return;
+    setState(() {
+      _goals
+        ..clear()
+        ..addAll(savedGoals);
+      _isLoading = false;
+    });
+  }
+
+  // CONNECTION: Opens AddGoalScreen, persists to SQLite, updates state
   Future<void> _openAddGoalScreen() async {
     final result = await Navigator.push<Map<String, dynamic>>(
       context,
@@ -98,15 +115,47 @@ class _PlannerScreenState extends State<PlannerScreen> {
 
     if (result == null || !mounted) return;
 
+    final id = await DatabaseHelper.instance.insertGoal(result);
+    if (!mounted) return;
+
     setState(() {
-      _goals.insert(0, result);
+      _goals.insert(0, {
+        'id': id,
+        'subject': result['subject'],
+        'hours': result['hours'],
+        'done': false,
+      });
+    });
+  }
+
+  Future<void> _toggleGoalDone(int index, bool done) async {
+    final goal = _goals[index];
+    final id = goal['id'] as int;
+
+    await DatabaseHelper.instance.updateGoal(id, done);
+    if (!mounted) return;
+
+    setState(() {
+      goal['done'] = done;
+    });
+  }
+
+  Future<void> _deleteGoal(int index) async {
+    final goal = _goals[index];
+    final id = goal['id'] as int;
+
+    await DatabaseHelper.instance.deleteGoal(id);
+    if (!mounted) return;
+
+    setState(() {
+      _goals.removeAt(index);
     });
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('My Study Planner - Phase 4')),
+      appBar: AppBar(title: const Text('My Study Planner - Phase 5')),
       body: Column(
         children: [
           // STATIC: Phase 3 statistics row
@@ -141,57 +190,57 @@ class _PlannerScreenState extends State<PlannerScreen> {
             ),
           ),
           Expanded(
-            child: _goals.isEmpty
-                ? const Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Text(
-                        'No study goals yet. Tap + to add your first goal.',
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  )
-                : ListView.builder(
-                    itemCount: _goals.length,
-                    itemBuilder: (context, index) {
-                      final goal = _goals[index];
-                      final isDone = goal['done'] == true;
-                      return Dismissible(
-                        key: ValueKey('${goal['subject']}_$index'),
-                        direction: DismissDirection.endToStart,
-                        onDismissed: (_) {
-                          setState(() => _goals.removeAt(index));
-                        },
-                        background: Container(
-                          color: Colors.red.shade400,
-                          alignment: Alignment.centerRight,
-                          padding: const EdgeInsets.only(right: 18),
-                          child: const Icon(Icons.delete, color: Colors.white),
-                        ),
-                        child: Card(
-                          margin: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 5,
+            child: _isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : _goals.isEmpty
+                    ? const Center(
+                        child: Padding(
+                          padding: EdgeInsets.all(24),
+                          child: Text(
+                            'No study goals yet. Tap + to add your first goal.',
+                            textAlign: TextAlign.center,
                           ),
-                          child: CheckboxListTile(
-                            value: isDone,
-                            onChanged: (val) {
-                              setState(() => goal['done'] = val ?? false);
-                            },
-                            title: Text(
-                              goal['subject'] as String,
-                              style: TextStyle(
-                                decoration: isDone
-                                    ? TextDecoration.lineThrough
-                                    : null,
+                        ),
+                      )
+                    : ListView.builder(
+                        itemCount: _goals.length,
+                        itemBuilder: (context, index) {
+                          final goal = _goals[index];
+                          final isDone = goal['done'] == true;
+                          final goalId = goal['id'];
+                          return Dismissible(
+                            key: ValueKey('goal_$goalId'),
+                            direction: DismissDirection.endToStart,
+                            onDismissed: (_) => _deleteGoal(index),
+                            background: Container(
+                              color: Colors.red.shade400,
+                              alignment: Alignment.centerRight,
+                              padding: const EdgeInsets.only(right: 18),
+                              child: const Icon(Icons.delete, color: Colors.white),
+                            ),
+                            child: Card(
+                              margin: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 5,
+                              ),
+                              child: CheckboxListTile(
+                                value: isDone,
+                                onChanged: (val) =>
+                                    _toggleGoalDone(index, val ?? false),
+                                title: Text(
+                                  goal['subject'] as String,
+                                  style: TextStyle(
+                                    decoration: isDone
+                                        ? TextDecoration.lineThrough
+                                        : null,
+                                  ),
+                                ),
+                                subtitle: Text('${goal['hours']} hours'),
                               ),
                             ),
-                            subtitle: Text('${goal['hours']} hours'),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
+                          );
+                        },
+                      ),
           ),
         ],
       ),
