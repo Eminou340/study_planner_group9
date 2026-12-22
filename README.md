@@ -1,4 +1,4 @@
-# My Study Planner — Phase 1
+# My Study Planner â€” Phase 1
 
 **Course:** Mobile App Development (Dart & Flutter)  
 **Institution:** UNILAK  
@@ -34,4 +34,6 @@ Added `AddGoalScreen` with `TextEditingControllers`, `Navigator.push`/`await`/`N
 ---
 
 ### Phase 5
-Added SQLite persistence via `sqflite` and `path` in `lib/database_helper.dart` (`initDatabase`, `insertGoal`, `getGoals`, `updateGoal`, `deleteGoal` with `bool` ↔ `int` mapping) and wired `lib/main.dart` to load on startup and persist additions, toggles, and deletions.
+Added SQLite persistence via `sqflite` and `path` in `lib/database_helper.dart` (`initDatabase`, `insertGoal`, `getGoals`, `updateGoal`, `deleteGoal` with `bool` â†” `int` mapping) and wired `lib/main.dart` to load on startup and persist additions, toggles, and deletions.
+
+![Phase 5 Screenshot](phase_5.png)
