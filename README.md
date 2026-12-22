@@ -20,6 +20,7 @@ This phase implements the static user interface of the **My Study Planner** app
 ### Phase 2
 ![Phase 2 Screenshot](phase_2.png)
 ### Phase 3
+<<<<<<< HEAD
 ![Phase 3 Screenshot](phase_3-1.png)
 
 
@@ -31,3 +32,7 @@ This phase implements the static user interface of the **My Study Planner** app
 Added `AddGoalScreen` with `TextEditingControllers`, `Navigator.push`/`await`/`Navigator.pop`, input validation (`subject` non-empty and `hours > 0`), error feedback, and `dispose()` cleanup.
 
 ![Phase 4 Screenshot](phase_4.png)
+=======
+Added summary cards (`Total hours`, `Completed goals`, `Remaining goals`) 
+![Phase 3 Screenshot](phase_3.png)
+>>>>>>> 4434071eccae1e51e061eda31628c4f3e311b5db
