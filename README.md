@@ -31,6 +31,8 @@ Added summary cards (`Total hours`, `Completed goals`, `Remaining goals`).
 ### Phase 4
 Added `AddGoalScreen` with `TextEditingControllers`, `Navigator.push`/`await`/`Navigator.pop`, input validation (`subject` non-empty and `hours > 0`), error feedback, and `dispose()` cleanup.
 
+![Phase 4 Screenshot](phase_4.png)
+
 ---
 
 ### Phase 5
